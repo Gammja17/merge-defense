@@ -66,6 +66,7 @@ function sideCap(c) {
 const stageRule = () => S.stage && !S.stage.endless ? S.stage.sector.rule : null;
 const hasRule = (r, id) => r === id || (Array.isArray(r) && r.includes(id));
 const ruleOn = id => hasRule(stageRule(), id);
+const opIs = id => !!(S.stage && S.stage.op && S.stage.op.id === id);
 // 구역 11~20 규칙: 안개(가까이 와야 쏨, 레이더가 걷음), 급류(캡슐이 빨리 떨어짐), 역풍(탄이 느림)
 const rangeY = () => ruleOn('fog') ? FIRE_Y + (S.radar ? 60 : 170) : FIRE_Y;
 function unplace(u) {

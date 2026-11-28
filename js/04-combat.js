@@ -757,6 +757,11 @@ function claimCap(c) {
       if (r === 'placed') placed++; else if (r === 'reserve') reserved++; else lost++;
     }
     if (elite) { addText(c.x, c.y - 54, `정예 출고! Lv+1${elite > 1 ? ' ×' + elite : ''}`, '#ffd24a', 18); play('up_fx', 0.35); }
+    if (rw.gold && opIs('supply')) {   // 보급 작전: 황금 캡슐을 모으면 승리
+      S.opGot = (S.opGot || 0) + 1;
+      addText(W / 2, 250, `보급 ${S.opGot} / ${S.stage.op.need}`, '#ffe066', 28, 1.2);
+      if (S.opGot >= S.stage.op.need && S.mode === 'play') beginClear();
+    }
     if (rw.gold && !S.daily && !S.stage.training && Math.random() < GOLD_BP) {   // 황금 캡슐: 가끔 설계도
       const t = unitOfRarity(rollRarity(GOLD_ODDS)), got = addBp(t, Math.ceil(rarityOf(t).pack / 2));
       S.bpGot.push(got); save();

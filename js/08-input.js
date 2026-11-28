@@ -56,6 +56,7 @@ function doAction(b) {
     case 'train': UI.card = null; startStage('train'); return;
     case 'summon': {
       if (S.mode !== 'play' && S.mode !== 'break') return;
+      if (opIs('board')) { denied(); return; }
       const cost = summonCost(), p = { x: W - 77, y: LINE_Y - 26 };
       if (S.gear < cost) { addText(p.x, p.y - 26, `부품 ${cost - S.gear}개 부족`, '#ffb0b0', 16, 0.9); denied(); return; }
       const deck = battleDeck(), type = deck[Math.floor(Math.random() * deck.length)] || 'f', lv = summonLv();

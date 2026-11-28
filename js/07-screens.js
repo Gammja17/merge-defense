@@ -242,7 +242,7 @@ function drawHud() {
   ctx.font = FT(15, 900);
   glitchText(S.daily ? (S.daily.weekly ? 'WEEKLY' : 'DAILY') : st.endless ? 'ENDLESS' : st.training ? 'TRAINING' : `STAGE ${st.n}`, 330, 22, st.sector.color, 3, S.glitch * 6);
   ctx.font = FK(13); ctx.fillStyle = 'rgba(210,225,255,.8)';
-  ctx.fillText(st.endless ? `SCORE ${S.score}` : st.training ? '훈련장' : st.sector.name, 330, 42);
+  ctx.fillText(st.endless ? `SCORE ${S.score}` : st.training ? '훈련장' : opIs('supply') ? `황금 캡슐 ${S.opGot || 0} / ${st.op.need}` : st.sector.name, 330, 42);
 
   ctx.textAlign = 'right';
   ctx.font = FU(9); ctx.fillStyle = 'rgba(140,220,255,.7)';
@@ -303,7 +303,7 @@ function drawHud() {
         ctx.font = FT(15, 900); ctx.textAlign = 'right'; outlineText(String(S.gear), gx + 99, py + 1, '#fff', 3);
         if (open) BUTTONS.push({ x: gx, y: py - 16, w: 106, h: 32, act: 'openshop' });
       }
-      const cost = summonCost(), ok = S.gear >= cost, bx = W - 142, by = py - 16, bw = 130, bh = 32, slv = summonLv(), up = Math.max(0, 1 - (S.time - (S.summonUpT ?? -9)) / 1.2);
+      const cost = summonCost(), ok = S.gear >= cost && !opIs('board'), bx = W - 142, by = py - 16, bw = 130, bh = 32, slv = summonLv(), up = Math.max(0, 1 - (S.time - (S.summonUpT ?? -9)) / 1.2);
       if (ok || up) drawGlow('#ffb347', bx + bw / 2, py, 60, 0.18 + 0.1 * Math.sin(S.time * 5) + up * 0.6, 0.5);
       ctx.fillStyle = ok ? 'rgba(60,34,8,.92)' : 'rgba(4,12,34,.85)'; chamfer(bx, by, bw, bh, 7); ctx.fill();
       ctx.strokeStyle = ok ? '#ffb347' : 'rgba(255,180,70,.35)'; ctx.lineWidth = ok ? 1.8 : 1; ctx.stroke();
@@ -764,7 +764,7 @@ function drawEnd() {
   }
   ctx.font = FK(18);
   const rows = win ? [['남은 보호막', `${S.hp} / ${S.maxHp}`], ['잃은 기체', `${S.lost}기`], ['획득 코어', '']]
-                   : [['버틴 웨이브', `${S.wave} / ${st.waves}`], ['잃은 기체', `${S.lost}기`], ['획득 코어', '']];
+                   : [opIs('supply') ? ['황금 캡슐', `${S.opGot || 0} / ${st.op.need}`] : ['버틴 웨이브', `${S.wave} / ${st.waves}`], ['잃은 기체', `${S.lost}기`], ['획득 코어', '']];
   rows.forEach(([k, v], i) => {
     const y = 440 + i * 30;
     ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(180,215,255,.75)'; ctx.fillText(k, 90, y);
@@ -882,7 +882,7 @@ function drawMap() {
     }
     // 이 스테이지를 깨면 풀리는 기체
     const gift = UNIT_ORDER.find(k => UNIT[k].unlock.stage === n);
-    const kn = st.kind !== 'base' ? STAGE_KINDS[st.kind] : null;   // 스테이지 종류 이름표 (러시, 장기전 ...)
+    const kn = st.op || (st.kind !== 'base' ? STAGE_KINDS[st.kind] : null);   // 스테이지 종류 이름표 (러시, 장기전 ...), 작전이면 작전 이름
     if (kn) { ctx.font = FK(11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = open ? 1 : 0.45; outlineText(kn.name, p.x, p.y - p.r - 9, kn.col, 3); ctx.globalAlpha = 1; }
     if (gift && !isOwned(gift) && !stars) { if (UNIT_RARITY[gift] <= 1) { ctx.font = FU(8); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd24a'; ctx.fillText('NEW', p.x, p.y - p.r - (kn ? 20 : 6)); } else drawBp(p.x + p.r * 0.9, p.y + p.r * 0.6, 7, rarityOf(gift).col); }   // 희귀 이상은 설계도 절반
     if (!open) {
@@ -1790,7 +1790,7 @@ function drawPrep() {
   panel(x, y, w, h, col);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = FT(26, 900); glitchText(st ? `STAGE ${P.n}` : 'ENDLESS', W / 2, y + 38, '#fff', 5, 0);
-  const K = st && st.kind !== 'base' ? STAGE_KINDS[st.kind] : null;
+  const K = st && st.op ? st.op : st && st.kind !== 'base' ? STAGE_KINDS[st.kind] : null;
   ctx.font = FK(16); ctx.fillStyle = col; ctx.fillText(st ? `${st.sector.name}${st.boss ? ', 보스' : ''}, ${st.waves}웨이브` : '무한 방어선', W / 2, y + 66);
   if (K) { ctx.font = FK(15); outlineText(`${K.name}: ${K.sub}`, W / 2, y + 90, K.col, 3); }
   else if (st && st.sector.ruleName) { ctx.font = FK(15); outlineText(`규칙: ${st.sector.ruleName}`, W / 2, y + 90, st.sector.color, 3); }
@@ -1800,10 +1800,11 @@ function drawPrep() {
   { const run = PROG.run, n = st && run && run.s === st.s && run.n === P.n - 1 ? run.perks.filter(id => id !== 'gift' && id !== 'fixall').length : 0;   // 구역 런: 이어지는 강화
     if (n) { ctx.font = FK(13); ctx.textAlign = 'right'; ctx.fillStyle = '#5affc8'; ctx.fillText(`강화 ${n}개 이어짐`, x + w - 22, y + 124); ctx.textAlign = 'center'; } }
   ctx.textAlign = 'left'; ctx.font = FU(11); ctx.fillStyle = 'rgba(140,220,255,.8)';
-  ctx.fillText(`// 출격 편성 ${PROG.deck.length}/${DECK_N}`, x + 22, y + 124);
+  const opDeck = st && st.op && st.op.deck;   // 작전 편성: 정해진 기체를 보여 주고 못 바꿈
+  ctx.fillText(opDeck ? '// 작전 편성 (고정)' : `// 출격 편성 ${PROG.deck.length}/${DECK_N}`, x + 22, y + 124);
   const sw = 84, g = 8, sx0 = W / 2 - (DECK_N * (sw + g) - g) / 2;
   for (let k = 0; k < DECK_N; k++) {
-    const t2 = PROG.deck[k], sx = sx0 + k * (sw + g), sy = y + 138;
+    const t2 = (opDeck || PROG.deck)[k], sx = sx0 + k * (sw + g), sy = y + 138;
     ctx.fillStyle = t2 ? 'rgba(10,26,56,.9)' : 'rgba(10,20,44,.4)'; chamfer(sx, sy, sw, 76, 9); ctx.fill();
     if (t2) unitTint(sx, sy, sw, 76, UNIT[t2].col, 9);
     ctx.strokeStyle = t2 ? UNIT[t2].col : 'rgba(120,220,255,.25)'; ctx.lineWidth = 1.5; if (!t2) ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]);
@@ -1812,7 +1813,7 @@ function drawPrep() {
       const def = UNIT[t2]; drawUnitArt(t2, 1, sx + sw / 2, sy + 32, Math.min(52 / def.iw, 44 / def.ih), 1, null);
       ctx.font = FK(12); ctx.fillStyle = '#fff'; ctx.fillText(def.name, sx + sw / 2, sy + 64);
       drawFuseFrame(t2, sx, sy, sw, 76, 9); drawFuseBadge(t2, sx + sw - 13, sy + 14, 11);
-      BUTTONS.push({ x: sx, y: sy, w: sw, h: 76, act: 'prepToggle', type: t2 });
+      if (!opDeck) BUTTONS.push({ x: sx, y: sy, w: sw, h: 76, act: 'prepToggle', type: t2 });
     } else { ctx.font = FK(13); ctx.fillStyle = 'rgba(160,210,255,.5)'; ctx.fillText('빈 칸', sx + sw / 2, sy + 38); }
   }
   ctx.textAlign = 'left'; ctx.font = FU(11); ctx.fillStyle = 'rgba(140,220,255,.8)';

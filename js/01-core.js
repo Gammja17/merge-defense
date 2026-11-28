@@ -110,7 +110,7 @@ function dailyDeck(day) {
   while (deck.length < DECK_N) { const t = UNIT_ORDER[Math.floor(r() * UNIT_ORDER.length)]; if (!deck.includes(t)) deck.push(t); }
   return deck;
 }
-const battleDeck = () => S.daily ? S.daily.deck : PROG.deck.filter(t => isOwned(t));
+const battleDeck = () => S.daily ? S.daily.deck : S.stage && S.stage.op && S.stage.op.deck ? S.stage.op.deck : PROG.deck.filter(t => isOwned(t));
 const LBD = { top: null, t: 0, loading: false, err: '', day: '', ok: null };
 const LBW = { top: null, t: 0, loading: false, err: '', day: '', ok: null };   // 주간 도전 순위 (서버 v3부터)
 function lbFetchWeekly(force) {

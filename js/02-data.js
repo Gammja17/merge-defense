@@ -430,9 +430,16 @@ const FLEET_PLAN = [
   ['shield', 'fast', 'barrage', 'heavy', null],
   ['swarm', 'heavy', 'barrage', 'fast', null],
 ];
+// 작전 스테이지: 목표나 조건이 달라서 판단이 달라지는 판 (시험: 구역 1~2에 셋)
+const OPS = {
+  3: { id: 'loan', name: '지원 함대', sub: '대형 모함을 지원받아 싸워요', col: '#ffd24a', deck: ['f', 't', 'y'], start: [['y', 1]] },
+  7: { id: 'board', name: '고정 배치', sub: '캡슐 없이 옮기고 합쳐서 막아요', col: '#9ab8ff', deck: ['f', 't', 's', 'g', 'x'], rows: 3,
+       units: [['f', 2, 0], ['t', 2, 2], ['s', 2, 4], ['g', 3, 6], ['x', 2, 8], ['f', 2, 10], ['s', 2, 11], ['t', 2, 13], ['f', 2, 14]] },   // [기체, 레벨, 칸]. 시뮬 10/12 (원래 스테이지 7과 같음)
+  9: { id: 'supply', name: '보급 작전', sub: '황금 캡슐 5개를 까면 이겨요', col: '#ffe066', need: 5 },
+};
 function stageInfo(n) {
   const s = Math.floor((n - 1) / 5), i = (n - 1) % 5, kind = STAGE_PLAN[s][i];
-  return { n, s, i, sector: SECTORS[s], boss: i === 4, kind, waves: STAGE_KINDS[kind].waves || 5, fleet: FLEET_PLAN[s][i] };
+  return { n, s, i, sector: SECTORS[s], boss: i === 4, kind, waves: STAGE_KINDS[kind].waves || 5, fleet: FLEET_PLAN[s][i], op: OPS[n] || null };
 }
 // 기체 특성 꼬리표 (기체 카드에 보인다). 고르는 건 플레이어 몫
 const TRAIT = { one: ['한 방', '#ff9a5a'], area: ['범위', '#7dff7a'], hold: ['발 묶기', '#5ae8ff'], pierce: ['보호막 파괴', '#6ad0ff'], guard: ['방어', '#e0ff5a'], aid: ['지원', '#c89bff'] };
@@ -802,7 +809,10 @@ function startStage(n, endless = false, daily = false) {
   if (daily === 'weekly') { const wk = weekKey(); S.daily = { day: wk, weekly: true, rule: weeklyRule(wk), deck: weeklyDeck(wk) }; lbFetchWeekly(true); }
   else if (daily) { S.daily = { day: dayKey(), deck: dailyDeck(dayKey()) }; lbFetchDaily(true); }
   const types = battleDeck().filter(t => UNIT[t].shape === 1).sort((a, b) => UNIT[b].stat[0] * UNIT[b].stat[1] - UNIT[a].stat[0] * UNIT[a].stat[1]);
-  START_LV[endless ? 1 : st.s].forEach((lv, j) => { const u = makeUnit(types[j % types.length] || 'f', lv); S.used[u.type] = (S.used[u.type] || 0) + Math.pow(2, lv - 1); const sp = findSpot(u); if (sp) place(u, sp); });
+  const op = st.op;
+  if (op && op.start) for (const [t, lv] of op.start) { const u = makeUnit(t, lv), sp = findSpot(u); if (sp) place(u, sp); }   // 빌린 기체는 먼저 깔아 자리 확보
+  if (op && op.units) { S.rowsOpen = op.rows; for (const [t, lv, c] of op.units) place(makeUnit(t, lv), [c]); }   // 고정 배치
+  else START_LV[endless ? 1 : st.s].forEach((lv, j) => { const u = makeUnit(types[j % types.length] || 'f', lv); S.used[u.type] = (S.used[u.type] || 0) + Math.pow(2, lv - 1); const sp = findSpot(u); if (sp) place(u, sp); });
   hintOnce('info', '기체를 꾹 누르면 정보가 나와요');
   if (endless) hintOnce('endless4', '2웨이브마다 강화, 5웨이브마다 보스');
   if (st.training) S.tut = { step: 1, t: 0 };
@@ -857,6 +867,8 @@ function startWave(n) {
     return;
   }
   S.events = st.training ? [] : buildWave(st, n);   // 훈련장은 튜토리얼이 필요한 적만 꺼낸다
+  if (opIs('board')) S.events = S.events.filter(e => e.k !== 'cap' && e.k !== 'gold');   // 고정 배치: 캡슐 없음
+  if (opIs('supply')) { S.events.push({ t: 5, k: 'gold' }, { t: 15, k: 'gold' }); S.events.sort((a, b) => a.t - b.t); }   // 보급 작전: 웨이브마다 황금 캡슐 둘
   if (hasRule(st.sector.rule, 'wreck')) { S.broken = S.broken.filter(b => !b.wreck); breakCells(2 + (Math.random() < 0.5 ? 1 : 0), Infinity, true); }   // 폐허 함대: 웨이브마다 부서진 칸이 바뀐다
   const K = STAGE_KINDS[st.kind || 'base'], lastW = n === st.waves;
   if (st.boss && lastW) { S.warning = 3; S.banner = null; play('drums', 0.7); }
