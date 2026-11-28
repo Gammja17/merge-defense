@@ -2,7 +2,7 @@
 //   python tools/bundle.py js /tmp/game.js
 //   node tools/dev/sim.js /tmp/game.js '{"bots":["smart"],"reps":2,"from":1,"to":30}'   캠페인: 스테이지별 결과 (숫자 = 이긴 판의 남은 방어막, L3 = 웨이브 3에서 짐)
 //   node tools/dev/sim.js /tmp/game.js '{"endless":4}'                                   무한 방어선: 몇 웨이브까지 버티는지
-// 설정: bots(smart, idle; 피하기는 없어서 nododge는 smart와 같다), reps, from, to, deck, endless, growth, mk(연구 단계), nofocus, fleetDeck(함대 성격에 맞춰 편성), only(스테이지 번호 목록), bossWall(구역 보스 체력 배수), bossTry(보스에 진 횟수 고정), mkExpect(구역별 기대 Mk 바꾸기)
+// 설정: bots(smart, idle; 피하기는 없어서 nododge는 smart와 같다), reps, from, to, deck, endless, growth, mk(연구 단계), nofocus, fleetDeck(함대 성격에 맞춰 편성), only(스테이지 번호 목록), bossWall(구역 보스 체력 배수), bossTry(보스에 진 횟수 고정), mkExpect(구역별 기대 Mk 바꾸기), revive(지면 광고 부활을 씀)
 // 스테이지 1은 튜토리얼 때문에 늘 L1로 나오니 무시한다
 const fs = require('fs');
 const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : (k === 'width' || k === 'height' ? 64 : k === 'measureText' ? () => ({ width: 40 }) : any()), apply: () => any(), set: () => true });
@@ -56,6 +56,7 @@ function run(n, bot) {
   for (let i = 0; i < 60 * 480 && S.mode !== 'win' && S.mode !== 'lose'; i++) {
     fakeNow += 16.7;
     if (S.mode === 'perk') doAction({ act: 'perk', i: botPerk() });
+    if (S.mode === 'revive') doAction({ act: cfg.revive ? 'revive' : 'reviveNo' });
     if (bot !== 'idle') { botMerge(); botShop();
       const atkSrc = S.attacks.map(a => a.src).find(e => e && !e.boss && !e.dead && e.y > FIRE_Y);
       const danger = S.enemies.some(e => e.y > 430);
@@ -64,7 +65,7 @@ function run(n, bot) {
     const was = S.mode; update(1 / 60); if (was === 'clearing') clearSeen++;
     if (i % 60 === 0 && S.mode === 'play') { FILL.n++; FILL.f += S.slots.slice(0, COLS * openRows()).filter(Boolean).length / (COLS * openRows()); FILL.rows += openRows(); }
   }
-  return (S.mode === 'win' ? String(S.hp) : 'L' + S.wave) + (S.lost ? 'x' + S.lost : '');
+  return (S.mode === 'win' ? String(S.hp) : 'L' + S.wave) + (S.lost ? 'x' + S.lost : '') + (S.revived ? 'r' : '');
 }
 function runEndless(bot) {
   startStage(0, true); let maxLv = 0;

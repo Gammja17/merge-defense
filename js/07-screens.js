@@ -1754,7 +1754,21 @@ function drawRecords() {
     BUTTONS.push({ x: 0, y: 0, w: W, h: py, act: 'recClose' }); BUTTONS.push({ x: 0, y: py + ph, w: W, h: H - py - ph, act: 'recClose' });
   }
 }
+function drawRevive() {
+  BUTTONS = [];
+  ctx.fillStyle = 'rgba(2,3,12,.78)'; ctx.fillRect(0, 0, W, H);
+  drawGlow('#5affc8', W / 2, 440, 220, 0.16);
+  panel(70, 300, W - 140, 330, '#5affc8');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = FK(36); glitchText('방어선 붕괴', W / 2, 358, '#fff', 6, Math.random() < 0.05 ? 4 : 0);
+  ctx.font = FK(17); outlineText('보호막 5로 버티고 적이 3초 멈춰요', W / 2, 410, '#bfe8ff', 3);
+  if (S.breach) outlineText('보스를 위로 밀어내요', W / 2, 436, '#ffb0b0', 3);
+  button(W / 2 - 120, 466, 240, 56, ADS.noAds() ? '부활' : '광고 보고 부활', 'revive', 'primary');
+  button(W / 2 - 120, 538, 240, 44, '포기', 'reviveNo', 'ghost');
+  if (UI.toast && UI.toast.until > performance.now() / 1000) { ctx.font = FK(16); outlineText(UI.toast.text, W / 2, 604, '#ffb0b0', 3); }
+}
 function drawOverlays() {
+  if (S.mode === 'revive') drawRevive();
   if (S.mode === 'perk') { drawPerk(); if (S.tut && S.tut.step === 5 && performance.now() / 1000 - (S.perkT0 || 0) > 0.6) tapDemo(W / 2, 346); }
   if (UI.shop) drawShop();
   if (S.paused && !UI.settings) drawPause();

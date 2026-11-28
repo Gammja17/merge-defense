@@ -244,3 +244,11 @@ function play(n, vol = 0.4, rate = 1, jitter = 0.06) {
   src.connect(g); g.connect(MASTER); src.start();
   return true;
 }
+
+// 광고: 앱(Capacitor AdMob)이 붙기 전까지는 빈 껍데기. 웹에서는 보상형이 바로 성공한다
+const ADS = {
+  noAds: () => !!PROG.noAds,              // 광고 제거 상품 (결제 붙이면 여기서 켬)
+  rewarded(cb) { cb(true); },             // 보상형: 다 보면 cb(true), 실패하면 cb(false)
+  interstitial() {},                      // 전면
+};
+const reviveOk = () => !S.revived && !S.daily && !S.stage.endless && !S.stage.training;

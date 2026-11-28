@@ -170,6 +170,13 @@ function doAction(b) {
       play('shieldUp', 0.4);
       return;
     }
+    case 'revive':
+      if (S.mode !== 'revive' || UI.reviveBusy) return;
+      if (ADS.noAds()) { doRevive(); return; }
+      UI.reviveBusy = true;
+      ADS.rewarded(ok => { UI.reviveBusy = false; if (S.mode !== 'revive') return; if (ok) doRevive(); else UI.toast = { text: '광고를 불러오지 못했어요', until: performance.now() / 1000 + 2 }; });
+      return;
+    case 'reviveNo': if (S.mode === 'revive') endStage(false); return;
     case 'pause': S.paused = true; return;
     case 'resume': S.paused = false; return;
     case 'surrender':
@@ -228,7 +235,7 @@ cv.addEventListener('pointerdown', ev => {
     setTimeout(() => { if (UI.hold === hold) { UI.hold = null; doAction({ act: 'card', type: b.type }); } }, 450);
     return;
   }
-  if (UI.reveal || UI.enemyIntro || UI.settings || UI.card || UI.shop || S.paused || ['map', 'hangar', 'gacha', 'records', 'win', 'lose', 'perk'].includes(S.mode)) { if (b) { if (b.act !== 'slider') play(b.act === 'closecard' || b.act === 'closesettings' || b.act === 'closeshop' ? 'close' : 'click', 0.35); doAction(b); } return; }
+  if (UI.reveal || UI.enemyIntro || UI.settings || UI.card || UI.shop || S.paused || ['map', 'hangar', 'gacha', 'records', 'win', 'lose', 'perk', 'revive'].includes(S.mode)) { if (b) { if (b.act !== 'slider') play(b.act === 'closecard' || b.act === 'closesettings' || b.act === 'closeshop' ? 'close' : 'click', 0.35); doAction(b); } return; }
   if (b) { play('click', 0.35); doAction(b); return; }
   if (UI.aim) { if (p.y < LINE_Y && S.mode === 'play') useCmd('orbit', p.x, p.y); else UI.aim = null; return; }
   const c = cellAt(p.x, p.y), k = resAt(p.x, p.y);

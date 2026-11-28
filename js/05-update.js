@@ -413,7 +413,7 @@ function update(dt) {
   S.warning = Math.max(0, S.warning - dt);
   S.whiteFlash = Math.max(0, S.whiteFlash - dt * 1.5);
 
-  if (S.mode === 'win' || S.mode === 'lose' || S.mode === 'perk') return;
+  if (S.mode === 'win' || S.mode === 'lose' || S.mode === 'perk' || S.mode === 'revive') return;
   if (S.debuff) for (const k in S.debuff) S.debuff[k] = Math.max(0, S.debuff[k] - dt);
   if (S.later && S.later.length) { for (const l of S.later) l.t -= dt; const due = S.later.filter(l => l.t <= 0); S.later = S.later.filter(l => l.t > 0); for (const l of due) l.fn(); }
   if (S.mode === 'play') updateRules(dt);
@@ -457,7 +457,7 @@ function update(dt) {
         continue;
       }
       const hitDmg = e.mini ? 5 : ENEMY[e.k].dmg;   // 미니보스로 나온 예전 보스는 방어막 -5
-      if (e.boss && !e.mini) { S.hp = 0; S.noRevive = true; }
+      if (e.boss && !e.mini) { S.hp = 0; S.noRevive = true; S.breach = e; }
       else S.hp -= hitDmg;
       shake(0.5);
       S.shieldHits.push({ x: e.x, t: 0 });
@@ -647,7 +647,11 @@ function update(dt) {
     for (const e of S.enemies) if (!e.dead && !e.boss) e.frozen = Math.max(e.frozen, 3);
     S.whiteFlash = 0.8; shake(0.8); addText(W / 2, LINE_Y - 90, '최후의 방벽!', '#5affc8', 30, 1.5); play('shieldUp', 0.7);
   }
-  if (S.hp <= 0) { S.hp = 0; endStage(false); return; }
+  if (S.hp <= 0) {
+    S.hp = 0;
+    if (reviveOk()) { S.reviveFrom = S.mode; S.mode = 'revive'; drag = null; UI.aim = null; return; }
+    endStage(false); return;
+  }
   const st = S.stage;
   if (bossDead) { S.boss = S.enemies.find(e => e.boss) || null; if (!st.endless && !midDead && !S.enemies.some(e => e.boss && !e.mini) && !S.events.some(e => ENEMY[e.k] && ENEMY[e.k].boss && !e.mini)) { beginClear(); return; } }   // 중간 보스를 잡으면, 보스가 아직 남았으면 판은 이어진다   // 중간 보스를 잡으면 판은 이어진다
   const cleared = !S.events.length && !S.enemies.some(e => !(e.hacked > 0));
@@ -716,7 +720,16 @@ function beginClear() {
   if (S.mode === 'clearing') return;
   S.mode = 'clearing'; S.clearT = 0; S.attacks = []; S.focus = null; S.banner = null;
 }
+const REVIVE_BOSS_Y = 160;   // 선에 닿은 보스를 이 높이로 밀어 올린다
+function doRevive() {
+  S.revived = true; S.mode = S.reviveFrom || 'play'; S.hp = Math.min(5, S.maxHp);
+  const b = S.breach; S.breach = null;
+  if (b) { b.dead = false; b.y = REVIVE_BOSS_Y; if (!S.enemies.includes(b)) S.enemies.push(b); S.boss = b; }
+  for (const e of S.enemies) if (!e.dead && !e.boss) e.frozen = Math.max(e.frozen, 3);
+  S.whiteFlash = 0.8; shake(0.8); addText(W / 2, LINE_Y - 90, '부활!', '#5affc8', 30, 1.5); play('shieldUp', 0.7);
+}
 function endStage(win) {
+  if (!win && !S.stage.training && !ADS.noAds()) ADS.interstitial();   // 질 때마다 전면 (훈련장 빼고)
   S.endT = performance.now() / 1000; S.introDur = S.stage.endless ? 0 : 1.4;
   S.mode = win ? 'win' : 'lose';
   S.attacks = [];
