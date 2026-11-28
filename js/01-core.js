@@ -39,7 +39,7 @@ const IMG_NAMES = ['f1','f2','f3','tbase','t1','t2','t3','laser','hit','missile'
   ...[...'ftsgmedcabrhnxvkwlqy'].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8].map(k => 'units/' + t + k)),
   ...['aegis','bolt','sing','zero','pyro','dock'].map(n => 'units/fz_' + n),
   ...['grunt','tank','rusher','shield','minion','heal','thief','sniper','gunship','bomber','elite','rock1','rock2','split','splitS','boss1','boss2','boss3','boss4','phase','grav','boss5','boss6',
-    'artillery','jammer','mother','wreck','rift','boss7','boss8','boss9','boss20'].map(n => 'enemies/' + n)];
+    'artillery','jammer','mother','wreck','rift','boss7','boss8','boss9','boss11','boss12','boss13','boss14','boss15','boss16','boss17','boss18','boss19','boss20'].map(n => 'enemies/' + n)];
 const IMG = {};
 function loadImages() {
   return Promise.all(IMG_NAMES.map(n => new Promise(res => {
@@ -72,9 +72,6 @@ function fitEnemySizes() {
 function buildTints() {
   const enemyImgs = [...new Set(Object.values(ENEMY).map(d => d.img).concat(['enemies/rock2']))];
   setTimeout(() => { for (const n of enemyImgs) makeTint(n, '#000000', n + '_sh', 1); }, 0);
-  // 11~19구역 보스 변종: 기존 보스 그림에 색 (20구역 공허 황제는 진짜 그림)
-  [['boss1', '#9ad0c8', 11], ['boss3', '#ffe85a', 12], ['boss2', '#6dff8a', 13], ['boss6', '#5ae8ff', 14], ['boss5', '#ff8ad8', 15], ['boss2', '#ffa04a', 16], ['boss4', '#c8e0ff', 17], ['boss6', '#ff5a5a', 18], ['boss4', '#8a6aff', 19]]
-    .forEach(([b, c, n]) => makeTint('enemies/' + b, c, 'enemies/boss' + n, 0.5));
   makeTint('u_b', '#4ab8ff', 'u_b2', 0.3, true);
   makeTint('u_c', '#6af0ff', 'u_c2', 0.45);
   makeTint('u_v', '#b86bff', 'u_v2', 0.45);
